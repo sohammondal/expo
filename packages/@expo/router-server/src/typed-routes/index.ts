@@ -8,12 +8,16 @@ import {
   getTypedRoutesDeclarationFile,
   type GetTypedRoutesDeclarationFileOptions,
 } from './generate';
+import { createSearchParamsImportPathResolver } from './searchParams';
 
 const defaultCtx = requireContext(process.env.EXPO_ROUTER_APP_ROOT, true, EXPO_ROUTER_CTX_IGNORE);
 
 export type { RequireContextPonyFill } from 'expo-router/internal/testing';
 
-type TypedRoutesOptions = Omit<GetTypedRoutesDeclarationFileOptions, 'testIgnoreComments'>;
+type TypedRoutesOptions = Omit<
+  GetTypedRoutesDeclarationFileOptions,
+  'testIgnoreComments' | 'getSearchParamsImportPath'
+>;
 
 /**
  * This file is imported via `@expo/cli`. While users should be using the same SDK version of `expo-router` as `@expo/cli`,
@@ -98,7 +102,13 @@ export const regenerateDeclarations = debounce(
   ) => {
     // Don't crash the process, just log the error. The user will most likely fix it and continue
     try {
-      const file = getTypedRoutesDeclarationFile(ctx, options);
+      const appRoot = process.env.EXPO_ROUTER_APP_ROOT;
+      const file = getTypedRoutesDeclarationFile(ctx, {
+        ...options,
+        getSearchParamsImportPath: appRoot
+          ? createSearchParamsImportPathResolver(appRoot, path.resolve(outputDir))
+          : undefined,
+      });
       if (!file) return;
       fs.writeFileSync(path.resolve(outputDir, './router.d.ts'), file);
     } catch (error) {
